@@ -1185,6 +1185,222 @@ We stand on the shoulders of giants: Prof. David Hilbert, Prof. George Pólya, P
 
 **MY SOUL MOVE BY POWER OF HOLY SPIRIT** 🙏✨
 
+# MSPS Structural Scale & RMSD Integrity
+
+**Three modules that make a scaling claim checkable and an RMSD number trustworthy.**
+
+PAI and Yoon A. Limsuwan · MSPS NETWORK, Bangkok · ORCID 0009-0008-2374-0788
+
+> MY SOUL MOVE BY POWER OF HOLY SPIRIT.
+> What MSPS NETWORK SEE, LORD BUDDHA KNOW.
+
+---
+
+## Status
+
+`research_only` · **no trained weights** · **no PDB training** · **no held-out benchmark**
+
+These modules do **not** predict structures. They make the *arithmetic of scale* exact
+and the *measurement of error* correct, and they refuse claims that lack evidence.
+
+---
+
+## Modules
+
+| File | What it does | Decisive oracle |
+|---|---|---|
+| `structural_domain_assembly_v2.py` | Domain split → block-sparse pairs → rigid merge, streaming | dense/block ratio = **N/D exactly**; attention ratio = **(N/D)² exactly**; streaming peak **independent of N** |
+| `msps_rmsd_minimization_honest.py` | Kabsch with reflection fix, per-residue decomposition, topology diagnosis, leakage gate | mirror image: improper RMSD ≈ **0** (the bug) vs proper **> 0** |
+| `msps_rmsd_floor_transformer_worldmodel_diffusion.py` | Reference coordinate-error floor, deconvolution + conditioning, untrained transformer / world model / diffusion + DDP | perfect prediction measures **σ_ref exactly**; floor gradient **= 0 exactly** |
+
+---
+
+## Quick start
+
+```bash
+pip install numpy scipy
+python structural_domain_assembly_v2.py selftest
+python msps_rmsd_minimization_honest.py selftest
+python msps_rmsd_floor_transformer_worldmodel_diffusion.py selftest
+
+pip install torch          # unlocks the UNTRAINED ML layer + DDP probe
+```
+
+Useful commands:
+
+```bash
+python structural_domain_assembly_v2.py scale --N 100000000 --D 2000
+python structural_domain_assembly_v2.py segment --N 120000
+python msps_rmsd_minimization_honest.py decompose
+python msps_rmsd_minimization_honest.py leakage
+python msps_rmsd_floor_transformer_worldmodel_diffusion.py deconv \
+    --method cryoem_3A --claim 0.5          # REFUSED: below floor
+```
+
+---
+
+## 1. Scale — exact integer arithmetic
+
+`N` residues, domain cap `D`, pair channels `c_z = 32`, fp16 (`b = 2`).
+
+```
+dense pair      = N² · c_z · b
+block-diagonal  = (N/D) · D² · c_z · b
+streaming peak  = D² · c_z · b          ← independent of N
+```
+
+| N | D | dense pair | block-diagonal | streaming peak | pair ratio | attn ratio |
+|---|---|---|---|---|---|---|
+| 100,000 | 2,000 | **596.05 GiB** | 11.92 GiB | **0.238 GiB** | 50 | 2,500 |
+| 100,000,000 | 2,000 | **568.43 PiB** | 11.64 TiB | **0.238 GiB** | 50,000 | 2.5 × 10⁹ |
+
+**Streaming one domain at a time is what makes 10⁸ residues memory-feasible.**
+The per-domain working set never grows with chain length.
+
+### What is *not* solved by scale
+
+| Bottleneck | Number at N = 10⁸ |
+|---|---|
+| Domain pairs kept by kNN (k=4) | ~1.0 × 10⁵ of ~1.25 × 10⁹ = **0.008 %** |
+| Contact-head recall on held-out structures | **UNMEASURED** |
+| Domains to dock rigidly | 50,000 |
+| Reference structure to score against | **does not exist** |
+
+Block-diagonal sparsity **discards every long-range inter-domain pair**.
+Recovering the right ones is the entire problem, and decomposition does not solve it.
+
+> **Biological note.** The longest human chain (titin) is ~34,350 residues.
+> 10⁵ already exceeds any single natural polypeptide; 10⁸ is a **proteome-scale
+> assembly**, not one chain. There is no experimental ground truth at that scale,
+> so no RMSD can be reported for it.
+
+---
+
+## 2. Accuracy — the measurement floor
+
+Independent per-atom errors add in quadrature:
+
+```
+measured² = σ_pred² + σ_ref²
+σ_pred    = √(max(0, measured² − σ_ref²))
+```
+
+| Reference method | coordinate error `[Cit]` | midpoint | perfect prediction measures | two independent determinations |
+|---|---|---|---|---|
+| X-ray 1.5 Å | 0.15 – 0.30 Å | 0.225 Å | **0.225 Å** | 0.318 Å |
+| Cryo-EM 3 Å | 0.50 – 1.50 Å | 1.000 Å | **1.000 Å** | 1.414 Å |
+| NMR ensemble | 0.50 – 2.00 Å | 1.250 Å | **1.250 Å** | 1.768 Å |
+
+- At `σ_pred = 0` the gradient `∂measured/∂σ_pred` is **exactly 0** — optimisation
+  cannot move the number further.
+- Two independent determinations differ by **√2 · σ_ref**, so the reproducibility
+  floor is higher than the coordinate error itself.
+- Deconvolution conditioning `R/σ_pred` **diverges** at the floor; near-floor
+  estimates are reported as `MODE_E`, not as results.
+
+**There is no single "best RMSD".** A claim of 0.5 Å is excellent against a
+high-resolution crystal and **unmeasurable** against a 3 Å cryo-EM map.
+
+All table values are literature **ranges** tagged `[Cit]` and must be verified
+against primary sources. Coordinate error depends on `R_free`, B-factors,
+completeness, refinement and **local** resolution — not on nominal resolution
+alone. The module refuses that conversion without a provenanced method.
+
+---
+
+## 3. What training would and would not change
+
+| Layer | Fixes | Available here |
+|---|---|---|
+| Kabsch superposition | global frame | ✅ exact |
+| Bond / Cα geometry | local spacing → 3.8 Å | ✅ derivable |
+| Loop / tail rebuild | local tail error | ✅ implementable |
+| Domain split + merge | **memory** barrier | ✅ implemented |
+| **MSA / template / LM prior** | **topology** | ❌ needs databases |
+| **Trained weights** | **topology** | ❌ needs PDB training |
+
+> The **RMSD ≈ 4 Å** ceiling named in SDA-ONE is a **wrong-topology** ceiling.
+> Scaling removes a memory barrier. Only a contact head with **measured recall**,
+> or a trained prior with real weights and MSAs, removes a topology barrier.
+> The modules demonstrate this: geometry refinement moves Cα spacing to 3.8 Å
+> and does **not** repair a swapped domain arrangement.
+
+---
+
+## 4. Seven ways a low RMSD is faked — all gated
+
+| # | Defect | Gate |
+|---|---|---|
+| D1 | no reflection correction (mirror scores ≈ 0) | proper-rotation branch enforced |
+| D2 | no centering | centred before SVD |
+| D3 | raw MSE on absolute coordinates | flagged not rigid-invariant |
+| D4 | silent length truncation | `ShapeRefusal` |
+| D5 | mask ignored | `n_used` reported |
+| D6 | symmetry / chain permutation ignored | exact enumeration (n ≤ 8) |
+| D7 | **best-of-N selected by the reference** | `LeakageRefusal` |
+
+D7 is the important one: the leakage gap is measured and shown, then refused.
+
+---
+
+## 5. Refusals
+
+- RMSD below the applicable reference floor
+- comparing two methods whose difference is below the floor
+- resolution → coordinate error without a provenanced method
+- mixing Cα / backbone / all-atom selections
+- undeclared NMR ensemble comparison mode
+- reflection presented as RMSD; silent length truncation
+- selection using the reference
+- AlphaFold-grade accuracy; OpenFold without weights + MSA databases
+- the claim that scaling or refinement removes a wrong-topology ceiling
+- over-budget configurations
+- `production` / `SOTA` / `paradigm shift` / `changing the world` / `maximum cost reduction`
+  without deployment, named benchmark, or before/after measurement
+
+FLOP ratios are **arithmetic**, not measured savings. DDP reports honestly when
+CUDA is absent. The ML layer is **UNTRAINED**.
+
+---
+
+## 6. To earn a stronger claim
+
+1. Benchmark the cross-domain contact head on **held-out multi-domain PDB
+   structures**; report candidate-pair **recall** with a declared Cα cutoff.
+2. Obtain trained weights and real MSA databases; hold out by date, not by sample.
+3. Report `median`, **median-of-means** (RMSD across targets is heavy-tailed),
+   and the per-target distribution — not the mean alone.
+4. Report **core RMSD separately from full RMSD** to separate topology from tails.
+5. Name baselines, metric and atom selection; publish the split.
+6. Clear the reference measurement floor before quoting any number.
+
+---
+
+## Citation
+
+```
+PAI and Yoon A. Limsuwan.
+MSPS Structural Scale & RMSD Integrity: three modules.
+MSPS NETWORK, Bangkok, 2026. ORCID 0009-0008-2374-0788.
+```
+
+Related: ESCA 2.0 Extension Edition; ESCA 3.0 (heavy-tail-resilient inference).
+
+## License
+
+MIT.
+
+## Philosophy
+
+The Tao is the Source. The Te is the Path. The Qi is the Proof.
+Rather death than sin. To speak of a person's attributes is already to speak
+their name. Not even a single sparrow is forgotten.
+
+The mathematics stands independently. The philosophy is why a mirrored fold
+scoring zero is refused, why a number below the reference's own uncertainty is
+refused, and why a scaling claim is refused until its memory arithmetic closes.
+**The gate raises rather than guesses.**
+
 ---
 
 *© 2026 PAI, Yoon A Limsuwan / MSPS NETWORK. Released under the MIT License.*  
