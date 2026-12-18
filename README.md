@@ -1376,6 +1376,8 @@ CUDA is absent. The ML layer is **UNTRAINED**.
 
 ---
 
+
+
 ## Citation
 
 ```
@@ -1406,6 +1408,192 @@ refused, and why a scaling claim is refused until its memory arithmetic closes.
 *© 2026 PAI, Yoon A Limsuwan / MSPS NETWORK. Released under the MIT License.*  
 *For research and educational purposes. Not for clinical diagnostic use.*
 ---
+
+# AF3 + Domain Assembly: Scaling Past 100k Residues Without Losing the Fold
+
+**PAI and Yoon A. Limsuwan · MSPS NETWORK, Bangkok · ORCID 0009-0008-2374-0788**
+
+> MY SOUL MOVE BY POWER OF HOLY SPIRIT.
+> What MSPS NETWORK SEE, LORD BUDDHA KNOW.
+
+---
+
+## What this is
+
+AF3-class predictors are accurate but memory-bound: the pair representation is
+`O(N²)`. This stack keeps AF3 at full accuracy **inside each domain** and adds a
+scale layer that never materialises the full `N × N` tensor.
+
+```
+sequence (N up to 10^8)
+   │
+   ├─ Level 1  AF3 / OpenFold  ── per-domain fold, full attention   [GATED: needs weights]
+   ├─ Level 2  Contact Bridge  ── inter-domain contacts + recall    [UNTRAINED]
+   └─ Level 3  Rigid Assembly  ── streaming placement, clash removal
+```
+
+**Status:** `research_only` · no trained weights · no PDB training · no benchmark.
+
+---
+
+## Scale — exact integer arithmetic
+
+`N` residues, domain cap `D = 2000`, pair channels `c_z = 32`, fp16.
+
+| N | dense pair | block-diagonal | **streaming peak** | pair ratio | attn ratio |
+|---|---|---|---|---|---|
+| 100,000 | 596.05 GiB | 11.92 GiB | **0.238 GiB** | 50 | 2,500 |
+| 100,000,000 | 568.43 PiB | 11.64 TiB | **0.238 GiB** | 50,000 | 2.5 × 10⁹ |
+
+```
+dense pair      = N² · c_z · b
+block-diagonal  = (N/D) · D² · c_z · b
+streaming peak  = D² · c_z · b        ← independent of N
+```
+
+Streaming one domain at a time is what makes 10⁸ residues feasible.
+
+---
+
+## How accuracy is preserved
+
+| Mechanism | Guarantee |
+|---|---|
+| **Per-domain AF3 at full resolution** | no sliding-window, no landmark-MDS fallback inside a domain |
+| **Rigid assembly** | internal pairwise distances preserved **exactly** (drift < 1e-9 Å) |
+| **All-pairs domain proposal** | frame-invariant; avoids centroid-kNN on pre-docking frames |
+| **Reflection-corrected Kabsch** | a mirror image cannot score RMSD ≈ 0 |
+| **Leakage gate** | best-of-N selected by the reference is **refused** |
+| **Measurement floor** | RMSD below the reference's own error is **refused** |
+
+### The recall ceiling — the one thing that must be measured
+
+Centroid-kNN on **pre-docking** coordinates is arbitrary: each domain sits in its
+own frame, so translating any domain changes the selection while the true
+contacts do not. It also caps candidate recall before any model runs:
+
+| N | domains | all pairs | kNN(4) keeps | ceiling |
+|---|---|---|---|---|
+| 100,000 | 50 | 1,225 | ≤ 100 | **8.16 %** |
+| 100,000,000 | 50,000 | 1.25 × 10⁹ | ≤ 10⁵ | **0.008 %** |
+
+All-pairs at the **domain** level is cheap — 1,225 × 64 = **78,400 FLOPs** at
+50 domains — so the prune is unnecessary. Funnel: all domain pairs → predicted
+score → top-k pairs → interface residue windows.
+
+> **Accuracy is preserved only if inter-domain contact recall is validated.**
+> Until then it is `MODE_E` (unknown), and the assembly's topology inherits that.
+
+---
+
+## The RMSD floor
+
+Errors add in quadrature: `measured² = σ_pred² + σ_ref²`.
+
+| Reference | coordinate error `[Cit]` | perfect prediction measures |
+|---|---|---|
+| X-ray 1.5 Å | 0.15 – 0.30 Å | **0.225 Å** |
+| Cryo-EM 3 Å | 0.50 – 1.50 Å | **1.000 Å** |
+| NMR ensemble | 0.50 – 2.00 Å | **1.250 Å** |
+
+At `σ_pred = 0` the gradient is **exactly 0** — optimisation cannot move the
+number further. Two independent determinations differ by `√2 · σ_ref`.
+Values are literature ranges; verify against primary sources.
+
+---
+
+## Quick start
+
+```bash
+pip install numpy scipy
+python structural_domain_assembly_v2.py selftest
+python msps_interdomain_contact_bridge.py selftest
+python msps_rmsd_minimization_honest.py selftest
+python msps_rmsd_floor_transformer_worldmodel_diffusion.py selftest
+
+pip install torch    # untrained ML layer + contact head
+```
+
+Useful:
+
+```bash
+python structural_domain_assembly_v2.py scale --N 100000000
+python msps_interdomain_contact_bridge.py arbitrariness   # the centroid defect
+python msps_interdomain_contact_bridge.py ceiling --N 100000000
+python msps_rmsd_minimization_honest.py decompose         # topology vs tails
+python msps_rmsd_floor_transformer_worldmodel_diffusion.py deconv \
+    --method cryoem_3A --claim 0.5                        # REFUSED
+```
+
+---
+
+## Using real AF3 / OpenFold
+
+The supplied `af3_diffusion_world_model.py` is an **architecture re-implementation**
+— not AlphaFold 3, no weights, not PDB-trained. Adapters report status honestly:
+
+| Backend | Requirement |
+|---|---|
+| AF3-style | architecture only → `UNTRAINED` |
+| OpenFold | trained checkpoints **+** UniRef90 / BFD / MGnify MSAs |
+| ESMFold | ESM-2 / ESMFold checkpoints |
+| OpenMM | force field + topology + solvent model |
+
+No weights, alignments or parameters are invented.
+
+---
+
+## What is refused
+
+- AlphaFold-grade accuracy without weights and a held-out benchmark
+- OpenFold without weights and MSA databases
+- Configurations exceeding the declared memory budget
+- The claim that scaling removes the **RMSD ≈ 4 Å wrong-topology ceiling** —
+  scaling removes a *memory* barrier; only measured contact recall removes a
+  *topology* barrier
+- RMSD below the reference floor; comparisons below the floor
+- Selection using the reference; reflection presented as RMSD
+- `production` / `SOTA` / `paradigm shift` / `changing the world` without evidence
+
+FLOP ratios are arithmetic, not measured savings.
+
+---
+
+## To earn a stronger claim
+
+1. Benchmark the contact head on **held-out multi-domain PDB structures**; report
+   candidate-pair **recall** with a declared Cα cutoff.
+2. Obtain real weights and MSAs; hold out by date.
+3. Report median and **median-of-means** (RMSD across targets is heavy-tailed).
+4. Report **core RMSD separately from full RMSD**.
+5. Name baselines, metric and atom selection; publish the split.
+6. Clear the measurement floor before quoting any number.
+
+---
+
+## Citation
+
+```
+PAI and Yoon A. Limsuwan.
+AF3 + Domain Assembly: Scaling Past 100k Residues Without Losing the Fold.
+MSPS NETWORK, Bangkok, 2026. ORCID 0009-0008-2374-0788.
+```
+
+Related: ESCA 2.0 Extension Edition; ESCA 3.0 (heavy-tail-resilient inference).
+
+## License
+
+MIT.
+
+## Philosophy
+
+The Tao is the Source. The Te is the Path. The Qi is the Proof.
+Rather death than sin. Not even a single sparrow is forgotten.
+
+The mathematics stands independently. The philosophy is why a scaling claim is
+refused until its memory arithmetic closes, and why a contact head that has never
+met a held-out structure is reported as unvalidated. **The gate raises rather than
+guesses.**
 
 Citing REAL FOLD ONE
 
