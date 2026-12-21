@@ -1,9 +1,9 @@
 ``
-# REAL FOLD ONE 367 Quantum Chemical MAXX : Stem cell De Novo Protein Design , 10,000 Million+ Residue Predictor De Novo Protein And De Novo Protein Design From Sequent to Phenotype to Organ-Scale De Novo Protein Design & iPSC/Organoid Predictor , Precision Medicine , HIV Vaccine and Medicine Research And More 
+# REAL FOLD ONE 2027 : Stem cell De Novo Protein Design , 10,000 Million+ Residue Predictor De Novo Protein And De Novo Protein Design From Sequent to Phenotype to Organ-Scale De Novo Protein Design & iPSC/Organoid Predictor , Precision Medicine , HIV Vaccine and Medicine Research And More 
 
 *SOC‑Controlled Universal Refinement , Predictor & High‑Throughput Mutation Scanning Suite And De Novo Protein Design , CRISPR-Cas Development (Design) And More**
 
-Thanks OpenMM , AF3 , Phenix for Foundation of All.
+Thanks OpenMM , AF3 , Phenix And More for Foundation of All.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
@@ -12,7 +12,7 @@ Thanks OpenMM , AF3 , Phenix for Foundation of All.
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19814975-blue)](https://doi.org/10.5281/zenodo.19814975)
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20194882-blue)](https://doi.org/10.5281/zenodo.20194882)
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21198748-blue)](https://doi.org/10.5281/zenodo.21198748)
-[![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25138608-blue)](https://doi.org/10.5281/zenodo.25138608)
+[![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25489760-blue)](https://doi.org/10.5281/zenodo.25489760)
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20379088-blue)](https://doi.org/10.5281/zenodo.20379088)
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21120913-blue)](https://doi.org/10.5281/zenodo.21120913)
 [![Zenodo](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20730429-blue)](https://doi.org/10.5281/zenodo.20730429)
@@ -1600,7 +1600,7 @@ Citing REAL FOLD ONE
 ```
 PAI , Yoon A Limsuwan. "REAL FOLD ONE: SOC‑Controlled Universal Refinement Engine."
 Zenodo, 2026.
-https://doi.org/10.5281/zenodo.25138608
+https://doi.org/10.5281/zenodo.25489760
 ```
 
 ---
