@@ -286,8 +286,8 @@ def count_components(mask: "np.ndarray") -> int:
     def union(a,b):
         ra,rb=find(a),find(b)
         if ra!=rb: parent[max(ra,rb)]=min(ra,rb)
-    for ax,sh in ((1,(slice(None,:-1),slice(None,1:))),
-                  (0,(slice[:-1,:],slice[1:,:]))):
+    for ax,sh in ((1,(np.s_[:, :-1],np.s_[:, 1:])),
+                  (0,(np.s_[:-1, :],np.s_[1:, :]))):
         A=mask[sh[0]]&mask[sh[1]]
         ia=lab[sh[0]][A]; ib=lab[sh[1]][A]
         for a,b in zip(ia.ravel(),ib.ravel()): union(int(a),int(b))

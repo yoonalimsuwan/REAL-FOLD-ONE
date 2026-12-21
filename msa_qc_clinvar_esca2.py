@@ -33,11 +33,11 @@ No gene-editor design. No wet-lab protocols. No clinical calls.
 License: MIT | 2026
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, re, shutil, subprocess, tempfile, time
+import argparse, hashlib, json, math, os, re, shutil, subprocess, tempfile, time
 import urllib.parse, urllib.request
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F
 from torch import Tensor

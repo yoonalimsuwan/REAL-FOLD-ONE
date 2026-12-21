@@ -605,7 +605,7 @@ def block_sparse_oracles() -> Dict[str, Any]:
             "one_block_bytes": one_block_bytes,
             "one_block_matches_prediction": one_block_bytes == a["stream_peak_bytes"],
             "evicted_resident_bytes": bs.resident_bytes(),
-            "iface_count_within_bound": len(pairs) <= len(ranges)*cfg.contact_knn_domains//2,
+            "iface_count_within_bound": len(pairs) <= len(ranges)*cfg.contact_knn_domains,  # directed kNN edges: at most n_dom*knn unordered pairs
             "predicted_iface_bytes": a["iface_pair_bytes"],
             "dense_GiB": a["dense_pair_GiB"], "stream_GiB": a["stream_peak_GiB"]}
 

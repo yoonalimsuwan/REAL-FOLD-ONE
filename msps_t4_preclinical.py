@@ -76,7 +76,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from msps_bio_math_core import (
     HAS_NUMPY, np, SDGate, Refusal, MODE_E, MODE_CERTIFIED, RESEARCH_ONLY,
-    get_logger, _np, phi_std, kou_tail if False else fit_kou_tail,
+    get_logger, _np, phi_std, fit_kou_tail,
 )
 log = get_logger("t4_preclinical")
 VERSION = "1.0.0"

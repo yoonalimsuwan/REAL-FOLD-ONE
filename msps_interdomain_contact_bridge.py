@@ -835,7 +835,10 @@ def rigid_assembly(domain_coords: Sequence[np.ndarray],
         E = 0.0
         for (di,dj,gi,gj,pr) in contacts:
             si = ranges[di][0]; sj = ranges[dj][0]
-            pi = place(di)[np.asarray(gi)-si]; pj = place(dj)[np.asarray(gj)-sj]
+            _gi=np.asarray(gi)-si; _gj=np.asarray(gj)-sj
+            if (_gi<0).any() or (_gj<0).any() or (_gi>=ranges[di][1]-si).any() or (_gj>=ranges[dj][1]-sj).any():
+                raise ValueError("contact index outside its domain (global indices expected); negative indices would wrap silently")
+            pi = place(di)[_gi]; pj = place(dj)[_gj]
             d = np.linalg.norm(pi-pj, axis=-1)
             E += float((np.asarray(pr)*lj_energy(d, r0, alpha)).sum())
         return E
@@ -874,7 +877,7 @@ def handoff_oracles() -> Dict[str, Any]:
     rng = np.random.default_rng(1)
     A = rng.normal(size=(10,3)); B = rng.normal(size=(10,3))+np.array([200.,0,0])
     ranges = [(0,10),(10,20)]
-    contacts = [(0,1,np.array([3]),np.array([5]),np.array([1.0]))]
+    contacts = [(0,1,np.array([3]),np.array([15]),np.array([1.0]))]  # GLOBAL indices (domain 1 spans 10..19)
     d_before = float(np.linalg.norm(A[3]-B[5]))
     out = rigid_assembly([A,B], ranges, contacts, iters=400)
     d_after = float(np.linalg.norm(out["coords"][3]-out["coords"][15]))
@@ -884,7 +887,7 @@ def handoff_oracles() -> Dict[str, Any]:
     bad = False
     try:
         validate_handoff(AssemblyHandoff(ranges,[A,B],
-            [(0,1,np.array([99]),np.array([5]),np.array([1.0]))],
+            [(0,1,np.array([99]),np.array([15]),np.array([1.0]))],
             DEFAULT_CONTACT_DEF,"stub",UNTRAINED,MODE_E))
     except HandoffRefusal: bad = True
     thermo = False
@@ -941,8 +944,9 @@ def iterative_oracles() -> Dict[str, Any]:
     ranges = [(i*12,(i+1)*12) for i in range(4)]
     def score_fn(coords, rngs):
         # frame-invariant round 0 would use all-pairs; here a fixed toy contact
-        return [(0,1,np.array([3]),np.array([5]),np.array([1.0])),
-                (1,2,np.array([2]),np.array([7]),np.array([0.8]))]
+        # GLOBAL residue indices (domain i spans i*12 .. (i+1)*12 - 1)
+        return [(0,1,np.array([3]),np.array([17]),np.array([1.0])),
+                (1,2,np.array([14]),np.array([31]),np.array([0.8]))]
     out = iterative_assembly(doms, ranges, score_fn, n_rounds=3, iters_per_round=120)
     return {"n_rounds": len(out["history"]),
             "internal_preserved_all_rounds": out["internal_preserved_all_rounds"],

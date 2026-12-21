@@ -110,6 +110,7 @@ CORNER MODEL
 =============================================================================
 """
 from __future__ import annotations
+import cmath
 
 import argparse, json, logging, math
 from dataclasses import dataclass, field, asdict
@@ -379,7 +380,7 @@ def rcwa_1d_uniform_check(pol: str = "TE", n_orders: int = 11
     lam, d = g.lam, g.absorber_nm
     ana = []
     for a in out["alpha"]:
-        gm = complex(math.sqrt(complex(1.0 - a*a)))
+        gm = complex(cmath.sqrt(complex(1.0 - a*a)))
         if gm.imag < 0: gm = -gm
         rs = ml.r_of_cos(gm, lam, pol)
         ph = np.exp(2j*(2*PI/lam)*gm*d)
@@ -547,7 +548,7 @@ def rcwa_2d_uniform_check(nx: int = 3, ny: int = 3) -> Dict[str, Any]:
     for i in ox:
         for j in oy:
             kx = kx0 - i*lam/g.pitch_x_nm; ky = ky0 - j*lam/g.pitch_y_nm
-            gm = complex(math.sqrt(complex(1.0-kx*kx-ky*ky)))
+            gm = complex(cmath.sqrt(complex(1.0-kx*kx-ky*ky)))
             if gm.imag < 0: gm = -gm
             rs = ml.r_of_cos(gm, lam, "TE")
             p = np.exp(2j*(2*PI/lam)*gm*d)

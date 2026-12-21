@@ -429,8 +429,8 @@ def count_components_2d(mask):
         while parent[a] != a:
             parent[a] = parent[parent[a]]; a = parent[a]
         return a
-    for sh in ((slice(None, :-1), slice(None, 1:)),
-               (slice[:-1, :], slice[1:, :])):
+    for sh in ((np.s_[:-1, :], np.s_[1:, :]),
+               (np.s_[:, :-1], np.s_[:, 1:])):
         A = mask[sh[0]] & mask[sh[1]]
         for a, b in zip(lab[sh[0]][A].ravel(), lab[sh[1]][A].ravel()):
             ra, rb = find(int(a)), find(int(b))

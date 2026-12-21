@@ -106,7 +106,7 @@ def count_components(mask:np.ndarray) -> int:
     def union(a,b):
         ra,rb=find(a),find(b)
         if ra!=rb: parent[max(ra,rb)]=min(ra,rb)
-    for sh in ((slice(None,:-1),slice(None,1:)),(slice[:-1,:],slice[1:,:])):
+    for sh in ((np.s_[:, :-1],np.s_[:, 1:]),(np.s_[:-1, :],np.s_[1:, :])):
         A=mask[sh[0]]&mask[sh[1]]
         for a,b in zip(lab[sh[0]][A].ravel(),lab[sh[1]][A].ravel()):
             union(int(a),int(b))

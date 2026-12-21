@@ -63,6 +63,7 @@ Author: PAI AND Yoon A. Limsuwan / MSPS NETWORK
 ORCID: 0009-0008-2374-0788 | License: MIT | Year 2026
 """
 from __future__ import annotations
+import cmath
 import argparse, functools, hashlib, json, math, os, sys, time
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
@@ -316,7 +317,7 @@ def rcwa_1d_uniform_check(pol="TE", n_orders=11) -> Dict[str,Any]:
     o=rcwa_1d(g,pol,n_orders); lam=g.lam; d=g.absorber_nm
     ana=[]
     for a in o["alpha"]:
-        gm=complex(math.sqrt(complex(1-a*a)))
+        gm=complex(cmath.sqrt(complex(1-a*a)))
         if gm.imag<0: gm=-gm
         rs=ml.r_of_cos(gm,lam,pol)
         ana.append(rs*np.exp(2j*(2*PI/lam)*gm*d))   # vacuum->vacuum r_int = 0
