@@ -163,6 +163,21 @@ def intersect_poly(A: Poly, B: Poly) -> Optional[Poly]:
         if Q is None: return None
     return Q
 
+
+# ---- FIX (ESCA3 audit): deformed hexahedra have NON-PLANAR faces, so clipping with one plane per face is invalid.
+# A hexahedron is therefore treated as the union of six tetrahedra around the diagonal 0-6 (planar faces, consistent
+# across a structured mesh); volumes and intersections are computed tetrahedron-by-tetrahedron (exact, conservative).
+HEX_TETS = [(0,1,2,6),(0,2,3,6),(0,3,7,6),(0,7,4,6),(0,4,5,6),(0,5,1,6)]
+def tet_poly(p0, p1, p2, p3) -> "Poly":
+    V = np.array([p0, p1, p2, p3], float)
+    if np.dot(np.cross(V[1]-V[0], V[2]-V[0]), V[3]-V[0]) < 0: V[[1, 2]] = V[[2, 1]]
+    return Poly(V, [[0,2,1],[0,1,3],[1,2,3],[0,3,2]])
+def tet_volume(T) -> float:
+    return abs(float(np.dot(np.cross(T.V[1]-T.V[0], T.V[2]-T.V[0]), T.V[3]-T.V[0])))/6.0
+def is_hex(P) -> bool: return len(P.V) == 8 and len(P.faces) == 6
+def hex_tets(P):
+    return [tet_poly(*P.V[list(t)]) for t in HEX_TETS]
+
 def intersect_box_fast(loA, hiA, loB, hiB) -> float:
     lo = np.maximum(loA, loB); hi = np.minimum(hiA, hiB)
     d = hi-lo
@@ -209,7 +224,11 @@ def supermesh_transfer(donors: Sequence[Poly], q_don: np.ndarray,
     dbox = [d.aabb() for d in donors]
     tbox = [t.aabb() for t in targets]
     idx = AABBIndex(dbox)
-    dV = np.array([poly_volume(d) for d in donors])
+    use_tets = (not axis_aligned) and all(is_hex(d) for d in donors) and all(is_hex(t) for t in targets)
+    dT = [hex_tets(d) for d in donors] if use_tets else None
+    tT = [hex_tets(t) for t in targets] if use_tets else None
+    dV = (np.array([sum(tet_volume(x) for x in dT[i]) for i in range(len(donors))]) if use_tets
+          else np.array([poly_volume(d) for d in donors]))
     Q0 = float(q_don @ dV)
     Qt = np.zeros(len(targets)); Vt = np.zeros(len(targets))
     n_pairs = 0; n_clip = 0
@@ -220,9 +239,16 @@ def supermesh_transfer(donors: Sequence[Poly], q_don: np.ndarray,
             if axis_aligned:
                 v = intersect_box_fast(dbox[i][0], dbox[i][1], a, b)
             else:
-                S = intersect_poly(donors[i], T)
-                n_clip += 1
-                v = poly_volume(S) if S is not None else 0.0
+                if use_tets:
+                    v = 0.0
+                    for ta in dT[i]:
+                        for tb in tT[j]:
+                            S = intersect_poly(ta, tb); n_clip += 1
+                            if S is not None: v += poly_volume(S)
+                else:
+                    S = intersect_poly(donors[i], T)
+                    n_clip += 1
+                    v = poly_volume(S) if S is not None else 0.0
             if v <= 1e-15: continue
             n_pairs += 1
             acc += q_don[i]*v; vol += v

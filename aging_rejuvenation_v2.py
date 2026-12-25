@@ -167,8 +167,7 @@ SYSTEMS = {
 }
 _COMP_LIST=list(ORGANELLES)
 PARENT_ORG2SYS = torch.tensor(
-    [[i for i,c in enumerate(_COMP_LIST) if c in members].index(i)
-     if False else next(j for j,(s,m) in enumerate(SYSTEMS.items()) if c in m)
+    [next(j for j,(s,m) in enumerate(SYSTEMS.items()) if c in m)
      for i,c in enumerate(_COMP_LIST)], dtype=torch.long)
 
 COUPLING: List[Tuple[str,str,int,str]] = [
